@@ -125,6 +125,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div id="listBody"><p class="empty">Chargement…</p></div>
   </div>
 </section>
+<style>
+#fav{padding-top:0}
+.favtabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.favtabs button{min-height:40px;padding:0 16px;font-size:14px;background:transparent;color:var(--mute);border:1px solid var(--line);box-shadow:none}
+.favtabs button.on{color:#1a1430;background:var(--gold);border-color:var(--gold)}
+.favl{display:grid;gap:10px;margin-top:16px}
+.fv{display:grid;grid-template-columns:28px 38px 1fr auto;gap:10px;align-items:center}
+.fv .rk{font-family:"Bodoni Moda",serif;font-size:20px;color:var(--gold);text-align:center}
+.fv .av{width:38px;height:38px}
+.fv .nm{min-width:0}.fv .nm b{display:block;font-size:14px;line-height:1.25}.fv .nm small{color:var(--mute);font-size:12px}
+.fv .bar{height:6px;border-radius:99px;background:#ffffff14;margin-top:5px;overflow:hidden}.fv .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2,#f3a05a),var(--gold));border-radius:99px;min-width:4px}
+.fv .ct{font-variant-numeric:tabular-nums;text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}.fv .ct b{color:var(--gold);font-size:17px}
+</style>
+<section class="band" id="fav" style="display:none">
+  <div class="wrap">
+    <h2>Les plus plébiscitées</h2>
+    <p class="mute small" id="favHint"></p>
+    <div class="favtabs" role="tablist"><button type="button" class="on" data-m="all">Au global</button><button type="button" data-m="mf">En Miss France</button></div>
+    <div class="favl" id="favl"></div>
+    <button type="button" class="more" id="favmore" style="display:none"></button>
+  </div>
+</section>
 
 <style>
 .grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
@@ -538,7 +560,23 @@ function renderStatus(){
   const n=pronos.length;
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
 }
-function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();tick();checkWin()}
+
+let FAVM="all",FAVX=false;
+function renderFav(){
+  const sec=$("fav");if(!loaded||!pronos.length){sec.style.display="none";return}
+  sec.style.display="";
+  const n=pronos.length,cnt={};
+  for(const p of pronos)for(const k of K){if(!CM[p[k]])continue;const c=cnt[p[k]]||(cnt[p[k]]={all:0,mf:0});c.all++;if(k==="mf")c.mf++}
+  const key=FAVM==="mf"?"mf":"all";
+  const arr=Object.entries(cnt).filter(([id,c])=>c[key]>0).sort((a,b)=>b[1][key]-a[1][key]||b[1].mf-a[1].mf||b[1].all-a[1].all||CM[a[0]][1].localeCompare(CM[b[0]][1],"fr"));
+  $("favHint").textContent=`${n} participant${n>1?"s":""} : ${FAVM==="mf"?"qui est donnée gagnante par l'équipe":"les candidates qui reviennent le plus dans les podiums"}. Mis à jour en direct.`;
+  const top=FAVX?arr:arr.slice(0,6);
+  $("favl").innerHTML=top.map(([id,c],i)=>{const v=c[key];return `<div class="fv"><span class="rk">${i+1}</span>${av(id)}<div class="nm"><b>${esc(lab(id))}</b><small>${esc(CM[id][2])}${FAVM==="all"&&c.mf?` · ${c.mf} en Miss France`:""}</small><div class="bar"><i style="width:${Math.round(v/n*100)}%"></i></div></div><span class="ct"><b>${v}</b> / ${n}</span></div>`}).join("")||'<p class="empty">Personne n\'a encore choisi de Miss France.</p>';
+  const mb=$("favmore");mb.style.display=arr.length>6?"":"none";mb.textContent=FAVX?"Réduire":`Voir les ${arr.length} candidates choisies`;
+}
+document.querySelector(".favtabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b)return;FAVM=b.dataset.m;document.querySelectorAll(".favtabs button").forEach(x=>x.classList.toggle("on",x===b));renderFav()});
+$("favmore").addEventListener("click",()=>{FAVX=!FAVX;renderFav()});
+function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();renderFav();tick();checkWin()}
 
 async function refresh(){
   if(busy)return;
