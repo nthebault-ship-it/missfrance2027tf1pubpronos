@@ -45,7 +45,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .count span{color:var(--mute)}
 .pill{display:inline-block;margin-top:18px;padding:6px 14px;border-radius:999px;border:1px solid #f3c77c55;background:#0b062699;backdrop-filter:blur(6px);font-size:14px}
 .tf1{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font-size:13px;color:var(--mute)}
-.tf1 b{background:#fff;color:#0b0626;border-radius:4px;padding:1px 6px;font-weight:800;letter-spacing:.02em}
+.tf1 img{height:24px;width:auto;display:block;border-radius:3px}.tf1 img.plus{height:20px;filter:drop-shadow(0 0 6px #5b7bff99)}
 @media(max-width:700px){.cta{display:block}.hero{align-items:flex-end;padding-top:270px;background-size:auto 440px,auto 440px,auto 440px;background-position:0 0,0 0,78% 0}.hero::before{background:linear-gradient(0deg,#0b0626 52%,#0b062600 88%)}}
 </style>
 <div class="demo" id="demo">Mode aperçu : tout reste sur ce navigateur, les pronos affichés sont des exemples. Code organisateur pour tester : <b>demo</b>.</div>
@@ -58,7 +58,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p>Choisis ta Miss France, ta 1ère et ta 2e dauphine parmi les 31 candidates. Rendez-vous le samedi 12 décembre à 21h10 sur TF1. Tu peux modifier ton prono jusqu'à 21h30, et les points tombent dès le sacre.</p>
       <div class="count" id="count"><span>Chargement…</span></div>
       <div class="pill" id="status">Connexion au tableau des pronos…</div>
-      <div><span class="tf1">En direct sur <b>TF1</b> et TF1+ depuis l'Arena Futuroscope</span></div>
+      <div><span class="tf1">En direct sur <img src="tf1.png" alt="TF1"> <img src="tf1plus.png" alt="TF1+" class="plus"> depuis l'Arena Futuroscope</span></div>
     </div>
   </div>
 </header>
