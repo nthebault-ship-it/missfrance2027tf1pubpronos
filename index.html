@@ -82,8 +82,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <section class="band" id="board" aria-live="polite">
   <div class="wrap">
-    <h2>Le podium des pronostiqueurs</h2>
-    <div class="winners" id="winners"></div>
+    <h2 id="boardTitle">Les résultats</h2>
+    <div id="winners"></div>
+    <h3 class="bsub">Le podium des pronostiqueurs</h3>
     <div class="podium" id="podium"></div>
   </div>
 </section>
@@ -282,6 +283,7 @@ input[type=file]{padding:10px 12px;min-height:48px}
 .winw .okp{margin-bottom:8px}
 .winw .res{color:var(--mute);font-size:14px;margin:0 0 6px}
 @keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.bsub{font-size:clamp(20px,3vw,26px);margin:26px 0 4px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:70;background:#1a1430;color:var(--ink);border:1px solid var(--gold);border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .top{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;width:48px;height:48px;border-radius:50%;border:1px solid var(--gold);background:#1a1430;color:var(--gold);font-size:22px;padding:0;display:none;place-items:center;cursor:pointer;box-shadow:0 6px 20px #0008}
@@ -468,9 +470,9 @@ function renderList(){
   if(!pronos.length){$("listHint").textContent="";body.innerHTML='<p class="empty">Personne n\'a encore pronostiqué. Lance-toi en premier !</p>';return}
   const n=pronos.length;
   const all=results?ranked():pronos.slice().sort((a,b)=>(b.at||0)-(a.at||0));
-  const rows=n<=5?all:all.slice(0,5);
+  const rows=(n<=5||results)?all:all.slice(0,5);
   $("listTitle").textContent=results?"Le classement":"Le récap des pronos";
-  $("listHint").textContent=results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.${n>5&&!expanded?" Voici le top 5.":""}`:`${n} participant${n>1?"s":""}. ${n>5&&!expanded?"Voici les 5 derniers à avoir voté.":"Du plus récent au plus ancien."} Les points seront calculés dès la publication des résultats.`;
+  $("listHint").textContent=results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.`:`${n} participant${n>1?"s":""}. ${n>5&&!expanded?"Voici les 5 derniers à avoir voté.":"Du plus récent au plus ancien."} Les points seront calculés dès la publication des résultats.`;
   const cell=(r,k)=>{const m=r.s?r.s.marks[k]:null;const t=`<span class="pk">${av(r[k])}<span>${esc(lab(r[k]))}</span></span>`;
     if(m==="ex")return `${t}<span class="tag ex">+${PTS[k]}</span>`;if(m==="bo")return `${t}<span class="tag bo">+${BONUS}</span>`;
     return m==="no"?`<span class="miss">${t}</span>`:t};
@@ -492,7 +494,7 @@ function renderBoard(){
   const b=$("board");
   if(!results){b.style.display="none";return}
   b.style.display="block";
-  $("winners").innerHTML=K.map((k,i)=>`<span>${["Miss France","1ère dauphine","2e dauphine"][i]} : ${av(results[k])}<b>${esc(full(results[k]))}</b></span>`).join("");
+  $("winners").innerHTML=`<p class="res" style="margin:0 0 10px;color:var(--mute)">Le verdict de l'élection</p><div class="okp">${K.map((k,i)=>{const id=results[k],u=purl(id);return `<figure>${u?`<img src="${esc(u)}" alt="">`:`<div class="ini">${esc(ini(id))}</div>`}<figcaption><b>${i===0?"Miss France 2027":ROLE[i]}</b><span>Miss ${esc(CM[id]?CM[id][1]:lab(id))}</span></figcaption></figure>`}).join("")}</div>`;
   const r=ranked();
   if(!r.length){$("podium").innerHTML='<p class="empty">Aucun prono enregistré.</p>';return}
   const slots=[];let i=0;while(slots.length<3&&i<r.length){const grp=r.filter(x=>x.rank===r[i].rank);slots.push({rank:r[i].rank,names:grp.map(g=>g.name),pts:grp[0].s.pts});i+=grp.length}
@@ -507,7 +509,7 @@ function renderAdmin(){
   $("unpub").style.display=results?"inline-block":"none";
 }
 function renderStatus(){
-  const s=$("status");$("seeN").textContent=loaded&&pronos.length?String(pronos.length):"";
+  const s=$("status");$("seeN").textContent=loaded&&pronos.length?String(pronos.length):"";$("seeAll").firstChild.textContent=results?"Voir le classement complet ":"Voir les pronos de chacun ";
   if(!loaded){s.textContent="Connexion au tableau des pronos…";return}
   const n=pronos.length;
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
