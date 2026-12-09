@@ -136,14 +136,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .fv .nm{min-width:0}.fv .nm b{display:block;font-size:14px;line-height:1.25}.fv .nm small{color:var(--mute);font-size:12px}
 .fv .bar{height:6px;border-radius:99px;background:#ffffff14;margin-top:5px;overflow:hidden}.fv .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2,#f3a05a),var(--gold));border-radius:99px;min-width:4px}
 .fv .ct{font-variant-numeric:tabular-nums;text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}.fv .ct b{color:var(--gold);font-size:17px}
+.fv .ct{background:transparent;border:0;box-shadow:none;min-height:44px;padding:0 4px;cursor:pointer;font:inherit;color:var(--mute);text-decoration:underline dotted var(--gold);text-underline-offset:4px}
+.fvw{display:grid;gap:8px}.fvw .who{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 6px 76px}.fvw .who span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:13px}
+@media(max-width:520px){.fvw .who{padding-left:0}}
 </style>
 <section class="band" id="fav" style="display:none">
   <div class="wrap">
-    <h2>Les plus plébiscitées</h2>
+    <h2>Les favorites de l'équipe</h2>
     <p class="mute small" id="favHint"></p>
-    <div class="favtabs" role="tablist"><button type="button" class="on" data-m="all">Au global</button><button type="button" data-m="mf">En Miss France</button></div>
     <div class="favl" id="favl"></div>
-    <button type="button" class="more" id="favmore" style="display:none"></button>
   </div>
 </section>
 
@@ -509,6 +510,13 @@ function renderForm(){
   else $("formHint").textContent=""
 }
 
+function fitScroll(){
+  const box=document.querySelector("#listBody .rscroll");if(!box)return;
+  box.style.maxHeight="";const rs=box.querySelectorAll("tbody tr");if(rs.length<=4)return;
+  const t=box.getBoundingClientRect().top,r4=rs[3].getBoundingClientRect().bottom,r5=rs[4].getBoundingClientRect().height;
+  box.style.maxHeight=Math.round(Math.min(r4-t+Math.min(28,r5*.35)+2,innerHeight*.78))+"px";
+}
+addEventListener("resize",()=>fitScroll());
 function renderList(){
   const body=$("listBody");
   if(!loaded)return;
@@ -524,7 +532,7 @@ function renderList(){
   const build=(rows,more)=>`<table class="tbl stack"><thead><tr>${results?'<th class="num">Rang</th>':""}<th>Participant</th><th>Miss France</th><th>1ère dauphine</th><th>2e dauphine</th>${results?'<th class="num">Points</th>':""}${owner?"<th></th>":""}</tr></thead><tbody>`+
     rows.map(r=>`<tr class="${r.mine?"me":""}">${results?`<td class="num">${r.rank}</td>`:""}<td><span class="pk">${pav(r.id)}<b>${esc(r.name)}</b></span>${r.comment?`<span class="cmt">${esc(r.comment)}</span>`:""}</td><td>${cell(r,"mf")}</td><td>${cell(r,"d1")}</td><td>${cell(r,"d2")}</td>${results?`<td class="num"><span class="pts">${r.s.pts}</span></td>`:""}${owner?`<td>${delBtn(r.id)}</td>`:""}</tr>`).join("")+"</tbody></table>"+(more&&n>5?`<button class="more" data-more>Voir les ${n} pronos</button>`:"");
   const fix=h=>{const d=document.createElement("div");d.innerHTML=h;const t=d.querySelector("table"),hd=[...t.rows[0].cells].map(c=>c.textContent);for(const tr of t.tBodies[0].rows)[...tr.cells].forEach((c,i)=>{c.dataset.l=hd[i]||""});return d.innerHTML};
-  body.innerHTML=`<div class="rscroll" tabindex="0" aria-label="Liste des pronos, défilable">${fix(build(rows,false))}</div>`;
+  body.innerHTML=`<div class="rscroll" tabindex="0" aria-label="Liste des pronos, défilable">${fix(build(rows,false))}</div>`;requestAnimationFrame(fitScroll);
   $("lmTitle").textContent=$("listTitle").textContent;
   $("lmBody").innerHTML=fix(build(all,false));
 }
@@ -560,21 +568,17 @@ function renderStatus(){
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
 }
 
-let FAVM="all",FAVX=false;
+let FAVO=new Set();
 function renderFav(){
   const sec=$("fav");if(!loaded||!pronos.length){sec.style.display="none";return}
   sec.style.display="";
-  const n=pronos.length,cnt={};
-  for(const p of pronos)for(const k of K){if(!CM[p[k]])continue;const c=cnt[p[k]]||(cnt[p[k]]={all:0,mf:0});c.all++;if(k==="mf")c.mf++}
-  const key=FAVM==="mf"?"mf":"all";
-  const arr=Object.entries(cnt).filter(([id,c])=>c[key]>0).sort((a,b)=>b[1][key]-a[1][key]||b[1].mf-a[1].mf||b[1].all-a[1].all||CM[a[0]][1].localeCompare(CM[b[0]][1],"fr"));
-  $("favHint").textContent=`${n} participant${n>1?"s":""} : ${FAVM==="mf"?"qui est donnée gagnante par l'équipe":"les candidates qui reviennent le plus dans les podiums"}. Mis à jour en direct.`;
-  const top=FAVX?arr:arr.slice(0,6);
-  $("favl").innerHTML=top.map(([id,c],i)=>{const v=c[key];return `<div class="fv"><span class="rk">${i+1}</span>${av(id)}<div class="nm"><b>${esc(lab(id))}</b><small>${esc(CM[id][2])}${FAVM==="all"&&c.mf?` · ${c.mf} en Miss France`:""}</small><div class="bar"><i style="width:${Math.round(v/n*100)}%"></i></div></div><span class="ct"><b>${v}</b> / ${n}</span></div>`}).join("")||'<p class="empty">Personne n\'a encore choisi de Miss France.</p>';
-  const mb=$("favmore");mb.style.display=arr.length>6?"":"none";mb.textContent=FAVX?"Réduire":`Voir les ${arr.length} candidates choisies`;
+  const n=pronos.length,by={};
+  for(const p of pronos)if(CM[p.mf])(by[p.mf]||(by[p.mf]=[])).push(p.name||"?");
+  const arr=Object.entries(by).sort((a,b)=>b[1].length-a[1].length||CM[a[0]][1].localeCompare(CM[b[0]][1],"fr")).slice(0,3);
+  $("favHint").textContent=`${n} participant${n>1?"s":""} : qui l'équipe voit gagner. Touche le chiffre pour voir qui a voté.`;
+  $("favl").innerHTML=arr.map(([id,names],i)=>{const v=names.length,o=FAVO.has(id);return `<div class="fvw"><div class="fv"><span class="rk">${i+1}</span>${av(id)}<div class="nm"><b>${esc(lab(id))}</b><small>${esc(CM[id][2])}</small><div class="bar"><i style="width:${Math.round(v/n*100)}%"></i></div></div><button type="button" class="ct" data-id="${id}" aria-expanded="${o}" aria-label="Voir qui a voté pour ${esc(lab(id))}"><b>${v}</b> / ${n}</button></div>${o?`<div class="who">${names.slice().sort((x,y)=>x.localeCompare(y,"fr")).map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}</div>`}).join("")||'<p class="empty">Personne n\'a encore choisi de Miss France.</p>';
 }
-document.querySelector(".favtabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b)return;FAVM=b.dataset.m;document.querySelectorAll(".favtabs button").forEach(x=>x.classList.toggle("on",x===b));renderFav()});
-$("favmore").addEventListener("click",()=>{FAVX=!FAVX;renderFav()});
+$("favl").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const id=b.dataset.id;FAVO.has(id)?FAVO.delete(id):FAVO.add(id);renderFav()});
 function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();renderFav();tick();checkWin()}
 
 async function refresh(){
