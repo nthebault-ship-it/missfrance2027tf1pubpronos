@@ -35,6 +35,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hero .wrap{position:relative;width:100%}
 .hero .txt{max-width:560px}
 .logo{display:block;width:clamp(170px,22vw,240px);height:auto;margin:0 0 6px -6px;filter:drop-shadow(0 0 18px #f3c77c55)}
+.cta{display:none;width:100%;min-height:56px;font-size:18px;margin:0 0 22px;box-shadow:0 8px 30px #f3a05a55}
+.cta b{background:#1a1430;color:var(--gold);border-radius:999px;padding:1px 10px;font-size:15px;margin-left:6px}.cta b:empty{display:none}
 .hero h1{font-size:clamp(38px,5.4vw,58px)}
 .hero h1 em{color:var(--gold);font-style:italic}
 .hero p{max-width:48ch;margin:16px 0 0}
@@ -44,12 +46,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pill{display:inline-block;margin-top:18px;padding:6px 14px;border-radius:999px;border:1px solid #f3c77c55;background:#0b062699;backdrop-filter:blur(6px);font-size:14px}
 .tf1{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font-size:13px;color:var(--mute)}
 .tf1 b{background:#fff;color:#0b0626;border-radius:4px;padding:1px 6px;font-weight:800;letter-spacing:.02em}
-@media(max-width:700px){.hero{align-items:flex-end;padding-top:270px;background-size:auto 440px,auto 440px,auto 440px;background-position:0 0,0 0,78% 0}.hero::before{background:linear-gradient(0deg,#0b0626 52%,#0b062600 88%)}}
+@media(max-width:700px){.cta{display:block}.hero{align-items:flex-end;padding-top:270px;background-size:auto 440px,auto 440px,auto 440px;background-position:0 0,0 0,78% 0}.hero::before{background:linear-gradient(0deg,#0b0626 52%,#0b062600 88%)}}
 </style>
 <div class="demo" id="demo">Mode aperçu : tout reste sur ce navigateur, les pronos affichés sont des exemples. Code organisateur pour tester : <b>demo</b>.</div>
 <header class="band hero">
   <div class="wrap">
     <div class="txt">
+      <button type="button" class="cta" id="seeAll">Voir les pronos de chacun <b id="seeN"></b></button>
       <img class="logo" src="logo.png" alt="" onerror="this.remove()">
       <h1>Les pronos <em>Miss France</em> 2027</h1>
       <p>Choisis ta Miss France, ta 1ère et ta 2e dauphine parmi les 31 candidates. Rendez-vous le samedi 12 décembre à 21h10 sur TF1. Tu peux modifier ton prono jusqu'à 21h30, et les points tombent dès le sacre.</p>
@@ -193,6 +196,7 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 .cv{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .cv:hover{transform:translateY(-2px);border-color:var(--gold)}
 .cv.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 26px #f3a05a44}
+.cv.full{opacity:.4;cursor:default}.cv.full:hover{transform:none;border-color:var(--line)}
 .cv.off{cursor:default}.cv.off:hover{transform:none}
 .ph{aspect-ratio:3/4;background:radial-gradient(90% 70% at 50% 30%,#4a2c8f,#160c3d);display:grid;place-items:center;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
@@ -460,7 +464,7 @@ function renderAdmin(){
   $("unpub").style.display=results?"inline-block":"none";
 }
 function renderStatus(){
-  const s=$("status");
+  const s=$("status");$("seeN").textContent=loaded&&pronos.length?String(pronos.length):"";
   if(!loaded){s.textContent="Connexion au tableau des pronos…";return}
   const n=pronos.length;
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
@@ -503,10 +507,11 @@ function renderGrid(){
   renderSlots();
   const off=!loaded||locked();
   const sel=Object.fromEntries(K.map((k,i)=>[$("p_"+k).value,i+1]));
+  const full3=K.every(k=>$("p_"+k).value);
   const cnt={};for(const p of pronos)for(const k of K){if(!CM[p[k]])continue;const c=cnt[p[k]]||(cnt[p[k]]={all:0,mf:0});c.all++;if(k==="mf")c.mf++}
   $("candHint").textContent=locked()?"Les pronos sont fermés. Le nombre sous chaque vignette indique combien de pronostiqueurs l'ont choisie.":"";
   $("cgrid").innerHTML=C.map(([id,reg,nm])=>{const u=purl(id),s=sel[id],c=cnt[id];
-    return `<div class="cv${s?" sel":""}${off?" off":""}" data-c="${id}" ${off?"":'role="button" tabindex="0"'} aria-label="Miss ${esc(reg)}, ${esc(nm)}${s?", place "+s:""}">
+    return `<div class="cv${s?" sel":""}${off?" off":""}${!s&&full3?" full":""}" data-c="${id}" ${off?"":'role="button" tabindex="0"'} aria-label="Miss ${esc(reg)}, ${esc(nm)}${s?", place "+s:""}">
       <div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="ini">${esc(ini(id))}</span>`}${s?`<span class="medal m${s}">${s}</span>`:""}</div>
       <div class="cap"><b>Miss ${esc(reg)}</b><span>${esc(nm)}</span>${c?`<em>${c.all} prono${c.all>1?"s":""}${c.mf?` · ${c.mf} en Miss France`:""}</em>`:""}</div>
     </div>`}).join("")+`<div class="cv fill off" aria-hidden="true"><div class="ph"></div><div class="cap"><b>À toi de jouer</b><span>31 candidates, 3 places sur le podium</span></div></div>`;
@@ -515,11 +520,12 @@ function pick(id){
   if(!loaded||locked()||!CM[id])return;
   const cur=K.find(k=>$("p_"+k).value===id);
   if(cur){$("p_"+cur).value=""}
-  else{const free=K.find(k=>!$("p_"+k).value);if(!free){setMsg("msg","Ton podium est complet : retire d'abord une candidate.","err");return}$("p_"+free).value=id}
+  else{const free=K.find(k=>!$("p_"+k).value);if(!free)return;$("p_"+free).value=id}
   dirty=true;setMsg("msg","");renderGrid();
 }
 $("slots").addEventListener("click",e=>{const r=e.target.closest("[data-rm]");if(!r||locked()||!loaded)return;$("p_"+r.dataset.rm).value="";dirty=true;setMsg("msg","");renderGrid()});
 $("slots").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const r=e.target.closest("[data-rm]");if(r){e.preventDefault();r.click()}});
+$("seeAll").addEventListener("click",()=>{expanded=true;renderList();$("list").scrollIntoView({behavior:"smooth"})});
 $("dockgo").addEventListener("click",()=>$("play").scrollIntoView({behavior:"smooth"}));
 try{new IntersectionObserver(en=>{$("dock").classList.toggle("on",en[0].isIntersecting&&loaded&&!locked())},{threshold:.05}).observe($("cands"))}catch(e){}
 $("cgrid").addEventListener("click",e=>{const c=e.target.closest("[data-c]");if(c)pick(c.dataset.c)});
