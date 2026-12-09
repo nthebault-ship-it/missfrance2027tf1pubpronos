@@ -161,25 +161,6 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}}
 @media(max-width:420px){.row2{grid-template-columns:1fr}}
 </style>
-<section class="band" id="profils">
-  <div class="wrap">
-    <h2>Mon plus beau profil</h2>
-    <form class="card pfcard" id="pform" autocomplete="off">
-      <div style="display:grid;gap:16px">
-        <div><label for="pf_fn">Ton prénom</label><input id="pf_fn" maxlength="30" required></div>
-        <div><label for="pf_file">Ta photo</label><input id="pf_file" type="file" accept="image/*"></div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-          <button type="submit" id="pf_go" disabled>Publier ma photo</button>
-          <button type="button" class="ghost" id="pf_del" style="display:none">Retirer ma photo</button>
-          <span class="msg" id="pf_msg" role="status"></span>
-        </div>
-      </div>
-      <div class="prev" id="pf_prev">Aperçu</div>
-    </form>
-    <h2 id="pgTitle" style="font-size:clamp(22px,3vw,30px);margin-top:34px">La galerie des Miss</h2>
-    <div class="pgrid" id="pgrid"><p class="empty">Chargement…</p></div>
-  </div>
-</section>
 <section class="band" id="play" style="padding-top:0">
   <div class="wrap grid2">
     <div class="card">
@@ -318,15 +299,15 @@ input[type=file]{padding:10px 12px;min-height:48px}
 @media(max-width:560px){.pfcard{grid-template-columns:1fr}.pfcard .prev{max-width:150px}.pgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}}
 </style>
 <div class="lm" id="lm" role="dialog" aria-modal="true" aria-label="Pronos de chacun"><div class="lmc"><div class="lmh"><h2 id="lmTitle">Le récap des pronos</h2><button type="button" class="lmx" data-x aria-label="Fermer">×</button></div><div class="lmb" id="lmBody"></div></div></div>
-<div class="lm" id="ok" role="dialog" aria-modal="true" aria-label="Prono enregistré"><div class="lmc"><div class="lmh"><h2>Prono enregistré !</h2><button type="button" class="lmx" data-xok aria-label="Fermer">×</button></div><div class="lmb"><div class="okp" id="okp"></div><div class="okb"><button type="button" id="okPhoto">Ajouter ma photo de Miss</button><button type="button" class="more" style="margin:0;justify-content:center" id="okSee">Voir les pronos de chacun</button><button type="button" class="more" style="margin:0;justify-content:center" data-xok>Fermer</button></div></div></div></div>
+<div class="lm" id="ok" role="dialog" aria-modal="true" aria-label="Prono enregistré"><div class="lmc"><div class="lmh"><h2>Prono enregistré !</h2><button type="button" class="lmx" data-xok aria-label="Fermer">×</button></div><div class="lmb"><div class="okp" id="okp"></div><div class="okb"><button type="button" id="okSee">Voir les pronos de chacun</button><button type="button" class="more" style="margin:0;justify-content:center" data-xok>Fermer</button></div></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <button type="button" class="top" id="top" aria-label="Remonter en haut">↑</button>
-<div class="zoom" id="zoom" role="dialog" aria-label="Photo agrandie"><figure><img id="zimg" alt=""><figcaption id="zcap"></figcaption></figure></div>
 
 
 
 <div id="dock" role="region" aria-label="Ton podium en cours"><div class="dk" id="dk"></div><button type="button" id="dockgo">Valider mon prono ↑</button></div>
-<footer class="band mute small" style="padding-top:0"><div class="wrap">Élection Miss France 2027 : samedi 12 décembre 2026, 21h10, en direct sur TF1 et TF1+ depuis l'Arena Futuroscope. · <a href="#" id="orgLink" style="color:var(--mute)">Espace organisateur</a>
+<style>footer.band{padding-bottom:110px}.credit{text-align:center;margin:0 auto 28px;padding-top:34px;border-top:1px solid var(--line)}.credit p{margin:0;font-family:"Bodoni Moda",serif;font-size:clamp(20px,3vw,28px);color:var(--ink)}.credit p b{color:var(--gold);font-weight:inherit;font-style:italic}</style>
+<footer class="band mute small" style="padding-top:0"><div class="wrap"><div class="credit"><p>Ce jeu vous est proposé par <b>Seb et Nicolas</b></p></div>Élection Miss France 2027 : samedi 12 décembre 2026, 21h10, en direct sur TF1 et TF1+ depuis l'Arena Futuroscope. · <a href="#" id="orgLink" style="color:var(--mute)">Espace organisateur</a>
 <form id="orgForm" style="display:none;margin-top:12px;gap:10px;max-width:360px"><label for="orgCode">Code organisateur</label><div style="display:flex;gap:10px"><input id="orgCode" type="password" autocomplete="off"><button type="submit" class="ghost">Entrer</button></div><span class="msg" id="orgMsg" role="status"></span></form></div></footer>
 
 <script>
@@ -502,7 +483,7 @@ function renderStatus(){
   const n=pronos.length;
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
 }
-function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();renderProfiles();tick();syncPhotos()}
+function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();tick()}
 
 async function refresh(){
   if(busy)return;
@@ -569,7 +550,6 @@ function showOk(v){$("okp").innerHTML=K.map((k,i)=>{const id=v[k],c=CM[id],u=pur
 function closeOk(){$("ok").classList.remove("on");document.body.style.overflow=""}
 $("ok").addEventListener("click",e=>{if(e.target===$("ok")||e.target.closest("[data-xok]"))closeOk()});
 $("okSee").addEventListener("click",()=>{closeOk();openLm()});
-$("okPhoto").addEventListener("click",()=>{closeOk();$("profils").scrollIntoView({behavior:"smooth"})});
 $("top").addEventListener("click",()=>scrollTo({top:0,behavior:"smooth"}));
 addEventListener("scroll",()=>$("top").classList.toggle("on",scrollY>1200),{passive:true});
 function goGrid(){const g=$("cgrid");const y=g.getBoundingClientRect().top+scrollY-90;scrollTo({top:y,behavior:"smooth"})}
@@ -589,96 +569,7 @@ $("form").addEventListener("submit",async e=>{
   ls.set("mfp-fn",first);await act({action:"save",first,...v,comment:$("p_cm").value.trim()},"msg","Prono enregistré !",()=>{dirty=false;showOk(v)});
   $("save").disabled=locked();
 });
-// ---- Mon plus beau profil
-async function syncPhotos(){
-  if(pbusy)return;
-  const need=profiles.filter(p=>!PC[p.id]||PC[p.id].at!==p.at);
-  if(!need.length)return;
-  pbusy=true;
-  try{
-    for(let i=0;i<need.length;i+=3){
-      const part=need.slice(i,i+3),r=await call({action:"photos",ids:part.map(p=>p.id)});
-      if(r&&r.ok){for(const p of part)if(r.photos&&r.photos[p.id])PC[p.id]={at:p.at,url:r.photos[p.id]};renderProfiles();renderList();renderSlots()}
-    }
-  }catch(e){}
-  pbusy=false;renderProfiles();renderList();
-}
-function renderProfiles(){
-  const mine=profiles.find(p=>p.mine);
-  const f=$("pf_fn");
-  if(!f.dataset.t){const v=(mine&&mine.name)||((pronos.find(p=>p.mine)||{}).name)||ls.get("mfp-fn")||"";if(v&&!f.value)f.value=v}
-  $("pf_del").style.display=mine?"inline-block":"none";
-  $("pf_go").textContent=mine?"Remplacer ma photo":"Publier ma photo";
-  $("pf_go").disabled=!loaded||!pimg;
-  if(!pimg&&mine&&PC[mine.id])$("pf_prev").innerHTML=`<img src="${PC[mine.id].url}" alt="Ta photo actuelle">`;
-  const g=$("pgrid");
-  if(!loaded)return;
-  if(!profiles.length){g.innerHTML='<p class="empty">Personne n\'a encore posté son profil. À toi l\'honneur !</p>';return}
-  const list=profiles.slice().sort((a,b)=>(b.mine-a.mine)||String(a.name).localeCompare(String(b.name),"fr"));
-  g.innerHTML=list.map(p=>`<div class="pc${p.mine?" me":""}">${PC[p.id]?`<img class="pim" src="${PC[p.id].url}" alt="${esc(p.name)} en Miss France" data-z="${esc(p.id)}">`:'<div class="pim"></div>'}<div class="pcap"><span>${esc(p.name)}</span>${p.mine?"<small>Toi</small>":""}</div>${owner?`<button class="del${parm===p.id?" arm":""}" data-pdel="${esc(p.id)}">${parm===p.id?"Confirmer ?":"Retirer"}</button>`:""}</div>`).join("");
-}
-async function decode(file){
-  // 1) décodeur natif (gère l'orientation, HEIC sur Safari, WebP, AVIF…)
-  if(self.createImageBitmap){
-    try{const bm=await createImageBitmap(file,{imageOrientation:"from-image"});return {src:bm,w:bm.width,h:bm.height}}catch(e){}
-    try{const bm=await createImageBitmap(file);return {src:bm,w:bm.width,h:bm.height}}catch(e){}
-  }
-  // 2) élément <img> via data URL, puis via blob
-  const viaUrl=url=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>im.naturalWidth?ok({src:im,w:im.naturalWidth,h:im.naturalHeight}):ko(new Error("empty"));im.onerror=()=>ko(new Error("img"));im.src=url});
-  try{const d=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(file)});return await viaUrl(d)}catch(e){}
-  try{const u=URL.createObjectURL(file);try{return await viaUrl(u)}finally{URL.revokeObjectURL(u)}}catch(e){}
-  // 3) HEIC / HEIF (photos d'iPhone) : conversion à la volée
-  if(/hei[cf]/i.test((file.type||"")+" "+(file.name||""))||!file.type){
-    if(!self.heic2any)await new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";sc.onload=ok;sc.onerror=()=>ko(new Error("heic"));document.head.appendChild(sc)});
-    let out=await heic2any({blob:file,toType:"image/jpeg",quality:.9});if(Array.isArray(out))out=out[0];
-    return await decode(new File([out],"photo.jpg",{type:"image/jpeg"}));
-  }
-  throw new Error("format");
-}
-async function readImg(file){
-  if(file.size>40*1024*1024)throw new Error("size");
-  const im=await decode(file);
-  let W=540,H=720,q=.85,out="";
-  for(let n=0;n<12;n++){
-    const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
-    const sw=Math.min(im.w,im.h*3/4),sh=sw*4/3,sx=(im.w-sw)/2,sy=Math.max(0,(im.h-sh)*.2);
-    x.fillStyle="#160c3d";x.fillRect(0,0,W,H);x.imageSmoothingQuality="high";x.drawImage(im.src,sx,sy,sw,sh,0,0,W,H);
-    out=c.toDataURL("image/jpeg",q);
-    if(!out.startsWith("data:image/jpeg"))throw new Error("canvas");
-    if(out.length<=118000)break;
-    q-=.07;if(q<.5){q=.78;W=Math.round(W*.88);H=Math.round(H*.88)}
-  }
-  if(im.src.close)try{im.src.close()}catch(e){}
-  if(out.length>125000)throw new Error("big");
-  return out;
-}
-$("pf_fn").addEventListener("input",()=>{$("pf_fn").dataset.t=1});
-$("pf_file").addEventListener("change",async e=>{
-  const f=e.target.files&&e.target.files[0];pimg=null;setMsg("pf_msg","");
-  if(!f){renderProfiles();return}
-  try{pimg=await readImg(f);$("pf_prev").innerHTML=`<img src="${pimg}" alt="Aperçu de ta photo">`}
-  catch(err){setMsg("pf_msg",err&&err.message==="size"?"Cette image est trop lourde (plus de 40 Mo).":"Impossible de lire cette image ("+(f.type||"format inconnu")+"). Enregistre-la à nouveau en JPG ou PNG, ou fais-en une capture d'écran.","err")}
-  renderProfiles();
-});
-$("pform").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const first=$("pf_fn").value.trim();
-  if(!first){setMsg("pf_msg","Renseigne ton prénom.","err");return}
-  if(!pimg){setMsg("pf_msg","Choisis d'abord une photo.","err");return}
-  $("pf_go").disabled=true;setMsg("pf_msg","Envoi de la photo…");ls.set("mfp-fn",first);
-  await act({action:"photo",first,img:pimg},"pf_msg","Photo publiée, elle est visible par tous !",()=>{pimg=null;$("pf_file").value="";$("pf_prev").textContent="Aperçu"});
-});
-$("pf_del").addEventListener("click",()=>act({action:"photoDelete"},"pf_msg","Photo retirée.",()=>{pimg=null;$("pf_prev").textContent="Aperçu"}));
-$("pgrid").addEventListener("click",async e=>{
-  const z=e.target.closest("[data-z]");
-  if(z){const p=profiles.find(x=>x.id===z.dataset.z);$("zimg").src=z.src;$("zcap").textContent=p?p.name:"";$("zoom").classList.add("on");return}
-  const b=e.target.closest("[data-pdel]");if(!b||!owner)return;
-  const id=b.dataset.pdel;
-  if(parm!==id){parm=id;renderProfiles();setTimeout(()=>{if(parm===id){parm=null;renderProfiles()}},4000);return}
-  parm=null;busy=true;try{await call({action:"adminPhotoDelete",id})}catch(err){}busy=false;refresh();
-});
-$("zoom").addEventListener("click",()=>$("zoom").classList.remove("on"));
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("zoom").classList.remove("on");closeLm();closeOk()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLm();closeOk()}});
 $("pub").addEventListener("click",()=>{
   const v=Object.fromEntries(K.map(k=>[k,$("r_"+k).value]));
   if(K.some(k=>!v[k])){setMsg("amsg","Choisis les trois candidates.","err");return}
