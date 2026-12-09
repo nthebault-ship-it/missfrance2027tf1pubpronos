@@ -561,29 +561,40 @@ function renderProfiles(){
   const list=profiles.slice().sort((a,b)=>(b.mine-a.mine)||String(a.name).localeCompare(String(b.name),"fr"));
   g.innerHTML=list.map(p=>`<div class="pc${p.mine?" me":""}">${PC[p.id]?`<img class="pim" src="${PC[p.id].url}" alt="${esc(p.name)} en Miss France" data-z="${esc(p.id)}">`:'<div class="pim"></div>'}<div class="pcap"><span>${esc(p.name)}</span>${p.mine?"<small>Toi</small>":""}</div>${owner?`<button class="del${parm===p.id?" arm":""}" data-pdel="${esc(p.id)}">${parm===p.id?"Confirmer ?":"Retirer"}</button>`:""}</div>`).join("");
 }
-function readImg(file){return new Promise((ok,ko)=>{
-  const u=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{
-    let W=540,H=720,q=.85,out="";
-    for(let n=0;n<10;n++){
-      const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
-      const sw=Math.min(im.width,im.height*3/4),sh=sw*4/3,sx=(im.width-sw)/2,sy=Math.max(0,(im.height-sh)*.2);
-      x.fillStyle="#160c3d";x.fillRect(0,0,W,H);x.drawImage(im,sx,sy,sw,sh,0,0,W,H);
-      out=c.toDataURL("image/jpeg",q);
-      if(out.length<=118000)break;
-      q-=.07;if(q<.5){q=.78;W=Math.round(W*.88);H=Math.round(H*.88)}
-    }
-    URL.revokeObjectURL(u);out.length<=125000?ok(out):ko(new Error("big"));
-  };
-  im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("img"))};
-  im.src=u;
-})}
+async function decode(file){
+  // 1) décodeur natif (gère l'orientation, HEIC sur Safari, WebP, AVIF…)
+  if(self.createImageBitmap){
+    try{const bm=await createImageBitmap(file,{imageOrientation:"from-image"});return {src:bm,w:bm.width,h:bm.height}}catch(e){}
+    try{const bm=await createImageBitmap(file);return {src:bm,w:bm.width,h:bm.height}}catch(e){}
+  }
+  // 2) élément <img> via data URL, puis via blob
+  const viaUrl=url=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>im.naturalWidth?ok({src:im,w:im.naturalWidth,h:im.naturalHeight}):ko(new Error("empty"));im.onerror=()=>ko(new Error("img"));im.src=url});
+  try{const d=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(file)});return await viaUrl(d)}catch(e){}
+  const u=URL.createObjectURL(file);try{return await viaUrl(u)}finally{URL.revokeObjectURL(u)}
+}
+async function readImg(file){
+  if(file.size>40*1024*1024)throw new Error("size");
+  const im=await decode(file);
+  let W=540,H=720,q=.85,out="";
+  for(let n=0;n<12;n++){
+    const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+    const sw=Math.min(im.w,im.h*3/4),sh=sw*4/3,sx=(im.w-sw)/2,sy=Math.max(0,(im.h-sh)*.2);
+    x.fillStyle="#160c3d";x.fillRect(0,0,W,H);x.imageSmoothingQuality="high";x.drawImage(im.src,sx,sy,sw,sh,0,0,W,H);
+    out=c.toDataURL("image/jpeg",q);
+    if(!out.startsWith("data:image/jpeg"))throw new Error("canvas");
+    if(out.length<=118000)break;
+    q-=.07;if(q<.5){q=.78;W=Math.round(W*.88);H=Math.round(H*.88)}
+  }
+  if(im.src.close)try{im.src.close()}catch(e){}
+  if(out.length>125000)throw new Error("big");
+  return out;
+}
 $("pf_fn").addEventListener("input",()=>{$("pf_fn").dataset.t=1});
 $("pf_file").addEventListener("change",async e=>{
   const f=e.target.files&&e.target.files[0];pimg=null;setMsg("pf_msg","");
   if(!f){renderProfiles();return}
   try{pimg=await readImg(f);$("pf_prev").innerHTML=`<img src="${pimg}" alt="Aperçu de ta photo">`}
-  catch(err){setMsg("pf_msg","Impossible de lire cette image, essaie un JPG ou un PNG.","err")}
+  catch(err){setMsg("pf_msg",err&&err.message==="size"?"Cette image est trop lourde (plus de 40 Mo).":"Impossible de lire cette image ("+(f.type||"format inconnu")+"). Enregistre-la à nouveau en JPG ou PNG, ou fais-en une capture d'écran.","err")}
   renderProfiles();
 });
 $("pform").addEventListener("submit",async e=>{
