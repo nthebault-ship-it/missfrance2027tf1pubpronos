@@ -120,7 +120,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <section class="band" id="list">
   <div class="wrap">
     <h2 id="listTitle">Les pronostiqueurs</h2>
-    <p class="mute small" id="listHint"></p>
+    
     <button type="button" class="more" id="winBtn" style="display:none;margin:12px 0 4px">🏆 Voir le gagnant</button>
     <div id="listBody"><p class="empty">Chargement…</p></div>
   </div>
@@ -469,12 +469,12 @@ function renderForm(){
 function renderList(){
   const body=$("listBody");
   if(!loaded)return;
-  if(!pronos.length){$("listHint").textContent="";body.innerHTML='<p class="empty">Personne n\'a encore pronostiqué. Lance-toi en premier !</p>';return}
+  if(!pronos.length){void "";body.innerHTML='<p class="empty">Personne n\'a encore pronostiqué. Lance-toi en premier !</p>';return}
   const n=pronos.length;
   const all=results?ranked():pronos.slice().sort((a,b)=>(b.at||0)-(a.at||0));
   const rows=all;
   $("listTitle").textContent=results?"Le classement":"Le récap des pronos";
-  $("listHint").textContent=results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.`:`${n} participant${n>1?"s":""}. Du plus récent au plus ancien. Les points seront calculés dès la publication des résultats.`;
+  void results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.`:`${n} participant${n>1?"s":""}. Du plus récent au plus ancien. Les points seront calculés dès la publication des résultats.`;
   const cell=(r,k)=>{const m=r.s?r.s.marks[k]:null;const t=`<span class="pk">${av(r[k])}<span>${esc(lab(r[k]))}</span></span>`;
     if(m==="ex")return `${t}<span class="tag ex">+${PTS[k]}</span>`;if(m==="bo")return `${t}<span class="tag bo">+${BONUS}</span>`;
     return m==="no"?`<span class="miss">${t}</span>`:t};
