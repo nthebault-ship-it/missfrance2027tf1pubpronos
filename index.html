@@ -120,6 +120,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="wrap">
     <h2 id="listTitle">Les pronostiqueurs</h2>
     <p class="mute small" id="listHint"></p>
+    <button type="button" class="more" id="winBtn" style="display:none;margin:12px 0 4px">🏆 Voir le gagnant</button>
     <div id="listBody"><p class="empty">Chargement…</p></div>
   </div>
 </section>
@@ -273,6 +274,14 @@ input[type=file]{padding:10px 12px;min-height:48px}
 #dock .dk .av{width:36px;height:36px}
 #dock .dk>span{padding:3px 12px 3px 3px;gap:6px}
 #dock button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);box-shadow:none}
+.winw{text-align:center;padding:10px 0 4px}
+.winw .kick{color:var(--mute);font-size:15px;margin:0 0 6px}
+.winw .trophy{font-size:56px;line-height:1;margin:6px 0;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+.winw .wn{font-family:"Bodoni Moda",serif;font-size:clamp(34px,9vw,56px);line-height:1.1;color:var(--gold);margin:6px 0 4px;text-shadow:0 0 30px #f3a05a66}
+.winw .wp{font-size:18px;margin:0 0 18px}
+.winw .okp{margin-bottom:8px}
+.winw .res{color:var(--mute);font-size:14px;margin:0 0 6px}
+@keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:70;background:#1a1430;color:var(--ink);border:1px solid var(--gold);border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .top{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;width:48px;height:48px;border-radius:50%;border:1px solid var(--gold);background:#1a1430;color:var(--gold);font-size:22px;padding:0;display:none;place-items:center;cursor:pointer;box-shadow:0 6px 20px #0008}
@@ -300,6 +309,7 @@ input[type=file]{padding:10px 12px;min-height:48px}
 </style>
 <div class="lm" id="lm" role="dialog" aria-modal="true" aria-label="Pronos de chacun"><div class="lmc"><div class="lmh"><h2 id="lmTitle">Le récap des pronos</h2><button type="button" class="lmx" data-x aria-label="Fermer">×</button></div><div class="lmb" id="lmBody"></div></div></div>
 <div class="lm" id="ok" role="dialog" aria-modal="true" aria-label="Prono enregistré"><div class="lmc"><div class="lmh"><h2>Prono enregistré !</h2><button type="button" class="lmx" data-xok aria-label="Fermer">×</button></div><div class="lmb"><div class="okp" id="okp"></div><div class="okb"><button type="button" id="okSee">Voir les pronos de chacun</button><button type="button" class="more" style="margin:0;justify-content:center" data-xok>Fermer</button></div></div></div></div>
+<div class="lm" id="win" role="dialog" aria-modal="true" aria-label="Le gagnant du prono"><div class="lmc"><div class="lmh"><h2>Le gagnant du prono</h2><button type="button" class="lmx" data-xwin aria-label="Fermer">×</button></div><div class="lmb" id="winBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <button type="button" class="top" id="top" aria-label="Remonter en haut">↑</button>
 
@@ -318,6 +328,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxftg0VOKpzBNcGQB81da6u
 
 const C=[["alsace","Alsace","Chiara Blazevic"],["aquitaine","Aquitaine","Solène Videau"],["auvergne","Auvergne","Lina Berthelier"],["bourgogne","Bourgogne","Ilona Perrot"],["bretagne","Bretagne","Margot Ferré-Bernard"],["centre","Centre-Val de Loire","Justine Bourrelier"],["champagne","Champagne-Ardenne","Céline Leduc"],["corse","Corse","Satine Nomary"],["cotedazur","Côte d'Azur","May Haoues"],["franchecomte","Franche-Comté","Emma Ninot"],["guadeloupe","Guadeloupe","Julia Désirée"],["guyane","Guyane","Sandra Justine"],["iledefrance","Île-de-France","Camilla Alash"],["languedoc","Languedoc","Candice Gauch"],["limousin","Limousin","Élise Escuriol"],["lorraine","Lorraine","Léane Froment"],["martinique","Martinique","Maureen Lucea-Merlin"],["mayotte","Mayotte","Emma Saïd Issouf"],["midipyrenees","Midi-Pyrénées","Carla Rachaïl"],["nord","Nord-Pas-de-Calais","Shana Mendes"],["normandie","Normandie","Pauline Gourlez"],["nouvellecaledonie","Nouvelle-Calédonie","Lana Prost"],["paysdelaloire","Pays de la Loire","Maëlle Hamon"],["picardie","Picardie","Marie Villez"],["poitou","Poitou-Charentes","Mandy Goudal"],["provence","Provence","Ophélie Vitalbo"],["reunion","Réunion","Laëtitia Roguet"],["rhonealpes","Rhône-Alpes","Julia Grid-Costantino"],["roussillon","Roussillon","Juliette Gauthier"],["saintmartin","Saint-Martin et Saint-Barthélemy","Naïla Parotte"],["tahiti","Tahiti","Leia Diard"]];
 const CM=Object.fromEntries(C.map(c=>[c[0],c]));
+const REVEAL=Date.UTC(2026,11,12,23,30); // dimanche 13/12/2026, 00h30 heure de Paris : annonce du gagnant
 const LOCK=Date.UTC(2026,11,12,20,30); // samedi 12/12/2026, 21h30 heure de Paris
 const PTS={mf:10,d1:6,d2:4},BONUS=2,K=["mf","d1","d2"];
 const $=id=>document.getElementById(id);
@@ -418,8 +429,26 @@ function tick(){
   const p=n=>String(n).padStart(2,"0");
   el.innerHTML=`<span>Fermeture des pronos dans</span><b>${j} j ${p(h)} h ${p(m)} min ${p(s)} s</b>`;
 }
+function winners(){if(!results)return[];const r=ranked();return r.length?r.filter(x=>x.rank===1):[]}
+function renderWin(){
+  const w=winners();if(!w.length)return;
+  const sh=w.length>1;
+  const pk=r=>`<div class="okp">${K.map((k,i)=>{const id=r[k],u=purl(id);return `<figure>${u?`<img src="${esc(u)}" alt="">`:`<div class="ini">${esc(ini(id))}</div>`}<figcaption><b>${ROLE[i]}</b><span>${esc(lab(id))}</span></figcaption></figure>`}).join("")}</div>`;
+  $("winBody").innerHTML=`<div class="winw"><p class="kick">${sh?"Les grands gagnants, ex æquo !":"Et le grand gagnant est…"}</p><div class="trophy">🏆</div><p class="wn">${w.map(x=>esc(x.name)).join(" &amp; ")}</p><p class="wp"><b>${w[0].s.pts} points</b></p>${w.length===1?pk(w[0]):""}<p class="res">Miss France 2027 : ${esc(lab(results.mf))}</p></div>`;
+}
+function openWin(){renderWin();$("win").classList.add("on");document.body.style.overflow="hidden"}
+function closeWin(){$("win").classList.remove("on");document.body.style.overflow=""}
+function checkWin(){
+  const on=!!results&&Date.now()>=REVEAL&&winners().length>0;
+  $("winBtn").style.display=on?"flex":"none";
+  if(!on)return;
+  const key="mfp-win:"+winners().map(x=>x.id).join(",")+"|"+results.mf;
+  if(ls.get(key)!=="1"&&!$("win").classList.contains("on")){ls.set(key,"1");openWin()}
+}
+$("winBtn").addEventListener("click",openWin);
+$("win").addEventListener("click",e=>{if(e.target===$("win")||e.target.closest("[data-xwin]"))closeWin()});
 let wasLocked=locked();
-setInterval(()=>{tick();if(locked()!==wasLocked){wasLocked=locked();refresh()}},1000);tick();
+setInterval(()=>{tick();checkWin();if(locked()!==wasLocked){wasLocked=locked();refresh()}},1000);tick();
 
 function setMsg(id,t,cls){const e=$(id);e.textContent=t;e.className="msg "+(cls||"")}
 
@@ -483,7 +512,7 @@ function renderStatus(){
   const n=pronos.length;
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
 }
-function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();tick()}
+function render(){renderStatus();renderForm();renderBoard();renderAdmin();renderGrid();renderList();tick();checkWin()}
 
 async function refresh(){
   if(busy)return;
@@ -569,7 +598,7 @@ $("form").addEventListener("submit",async e=>{
   ls.set("mfp-fn",first);await act({action:"save",first,...v,comment:$("p_cm").value.trim()},"msg","Prono enregistré !",()=>{dirty=false;showOk(v)});
   $("save").disabled=locked();
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLm();closeOk()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLm();closeOk();closeWin()}});
 $("pub").addEventListener("click",()=>{
   const v=Object.fromEntries(K.map(k=>[k,$("r_"+k).value]));
   if(K.some(k=>!v[k])){setMsg("amsg","Choisis les trois candidates.","err");return}
