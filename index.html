@@ -186,7 +186,9 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 </section>
 
 <style>
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin-top:18px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
+.cv.fill{cursor:default;border-style:dashed;background:radial-gradient(90% 70% at 50% 30%,#4a2c8f,#160c3d) ,var(--card)}.cv.fill:hover{transform:none;border-color:var(--line)}
+.cv.fill .ph{background:#0b0626 url("bg.webp") 76% 20%/cover no-repeat}.cv.fill .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b0626 8%,#0b062600 60%)}
 .cv{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .cv:hover{transform:translateY(-2px);border-color:var(--gold)}
 .cv.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 26px #f3a05a44}
@@ -199,7 +201,8 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 .cap b{display:block;font-size:14px;line-height:1.25}
 .cap span{display:block;font-size:13px;color:var(--mute)}
 .cap em{font-style:normal;font-size:12px;color:var(--gold);display:block;margin-top:4px}
-@media(max-width:600px){.cgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.cap{padding:8px}.cap b{font-size:13px}.ph .ini{font-size:26px}}
+@media(max-width:700px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:600px){.cap{padding:8px}.cap b{font-size:13px}.ph .ini{font-size:26px}}
 </style>
 <section class="band" id="cands" style="padding-top:0">
   <div class="wrap">
@@ -506,7 +509,7 @@ function renderGrid(){
     return `<div class="cv${s?" sel":""}${off?" off":""}" data-c="${id}" ${off?"":'role="button" tabindex="0"'} aria-label="Miss ${esc(reg)}, ${esc(nm)}${s?", place "+s:""}">
       <div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="ini">${esc(ini(id))}</span>`}${s?`<span class="medal m${s}">${s}</span>`:""}</div>
       <div class="cap"><b>Miss ${esc(reg)}</b><span>${esc(nm)}</span>${c?`<em>${c.all} prono${c.all>1?"s":""}${c.mf?` · ${c.mf} en Miss France`:""}</em>`:""}</div>
-    </div>`}).join("");
+    </div>`}).join("")+`<div class="cv fill off" aria-hidden="true"><div class="ph"></div><div class="cap"><b>À toi de jouer</b><span>31 candidates, 3 places sur le podium</span></div></div>`;
 }
 function pick(id){
   if(!loaded||locked()||!CM[id])return;
@@ -570,7 +573,14 @@ async function decode(file){
   // 2) élément <img> via data URL, puis via blob
   const viaUrl=url=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>im.naturalWidth?ok({src:im,w:im.naturalWidth,h:im.naturalHeight}):ko(new Error("empty"));im.onerror=()=>ko(new Error("img"));im.src=url});
   try{const d=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(file)});return await viaUrl(d)}catch(e){}
-  const u=URL.createObjectURL(file);try{return await viaUrl(u)}finally{URL.revokeObjectURL(u)}
+  try{const u=URL.createObjectURL(file);try{return await viaUrl(u)}finally{URL.revokeObjectURL(u)}}catch(e){}
+  // 3) HEIC / HEIF (photos d'iPhone) : conversion à la volée
+  if(/hei[cf]/i.test((file.type||"")+" "+(file.name||""))||!file.type){
+    if(!self.heic2any)await new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";sc.onload=ok;sc.onerror=()=>ko(new Error("heic"));document.head.appendChild(sc)});
+    let out=await heic2any({blob:file,toType:"image/jpeg",quality:.9});if(Array.isArray(out))out=out[0];
+    return await decode(new File([out],"photo.jpg",{type:"image/jpeg"}));
+  }
+  throw new Error("format");
 }
 async function readImg(file){
   if(file.size>40*1024*1024)throw new Error("size");
