@@ -148,6 +148,7 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 #dock .dk .av{width:26px;height:26px}
 #dock button{flex:none;min-height:42px;padding:0 16px;font-size:14px}
 @media(max-width:520px){#dock .dk em{display:none}#dock .dk>span{padding:3px}}
+.small:empty{display:none}
 .msg{min-height:1.5em;font-size:14px}
 .msg.ok{color:var(--ok)}.msg.err{color:var(--rose)}
 .rules{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
@@ -160,10 +161,10 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
   <div class="wrap grid2">
     <div class="card">
       <h2 id="formTitle">Ton pronostic</h2>
-      <p class="mute small" id="formHint">Un prono par personne, modifiable jusqu'au samedi 12 décembre, 21h30. Choisis tes trois candidates en touchant leurs photos dans la grille juste en dessous : tu vois ton podium ici avant de valider.</p>
+      <p class="mute small" id="formHint"></p>
       <form class="form" id="form" autocomplete="off">
-        <div><label for="fn">Ton prénom <small>(juste le prénom. Si un collègue a le même, ajoute l'initiale du nom : Julie M)</small></label><input id="fn" maxlength="30" required autocomplete="given-name"></div>
-        <div><label>Ton podium <small>(touche les vignettes des candidates, juste en dessous)</small></label><div class="slots" id="slots"></div></div>
+        <div><label for="fn">Ton prénom</label><input id="fn" maxlength="30" required autocomplete="given-name"></div>
+        <div><label>Ton podium</label><div class="slots" id="slots"></div></div>
         <div hidden><select id="p_mf"></select><select id="p_d1"></select><select id="p_d2"></select></div>
         <div><label for="p_cm">Un petit mot <small>(facultatif, visible de tous)</small></label><textarea id="p_cm" maxlength="160" placeholder="Ex : je mise tout sur la Tahiti, elle a le charisme."></textarea></div>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
@@ -207,7 +208,7 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 <section class="band" id="cands" style="padding-top:0">
   <div class="wrap">
     <h2>Les 31 candidates</h2>
-    <p class="mute small" id="candHint">Touche une vignette pour l'ajouter à ton prono : d'abord ta Miss France, puis ta 1ère et ta 2e dauphine. Touche-la à nouveau pour la retirer.</p>
+    <p class="mute small" id="candHint"></p>
     <div class="cgrid" id="cgrid"></div>
   </div>
 </section>
@@ -273,11 +274,10 @@ input[type=file]{padding:10px 12px;min-height:48px}
 <section class="band" id="profils" style="padding-top:0">
   <div class="wrap">
     <h2>Mon plus beau profil</h2>
-    <p class="mute small">Génère-toi en Miss France avec ton IA préférée (Gemini, ChatGPT, Claude…), puis dépose ta photo ici. Elle apparaît dans la galerie, visible par tous les participants, et à côté de ton prénom dans le récap. Tu peux la remplacer quand tu veux.</p>
     <form class="card pfcard" id="pform" autocomplete="off">
       <div style="display:grid;gap:16px">
-        <div><label for="pf_fn">Ton prénom <small>(le même que pour ton prono)</small></label><input id="pf_fn" maxlength="30" required></div>
-        <div><label for="pf_file">Ta photo <small>(recadrée en portrait, en haute qualité)</small></label><input id="pf_file" type="file" accept="image/*"></div>
+        <div><label for="pf_fn">Ton prénom</label><input id="pf_fn" maxlength="30" required></div>
+        <div><label for="pf_file">Ta photo</label><input id="pf_file" type="file" accept="image/*"></div>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
           <button type="submit" id="pf_go" disabled>Publier ma photo</button>
           <button type="button" class="ghost" id="pf_del" style="display:none">Retirer ma photo</button>
@@ -417,7 +417,7 @@ function renderForm(){
   if(mine&&!dirty){$("fn").value=mine.name||"";for(const k of K)$("p_"+k).value=mine[k]||"";$("p_cm").value=mine.comment||""}
   $("save").textContent=mine?"Mettre à jour mon prono":"Enregistrer mon prono";
   if(locked()){$("formTitle").textContent=mine?"Ton prono est verrouillé":"Les pronos sont fermés";$("formHint").textContent=mine?"Bonne chance ! Ton choix est figé depuis samedi 21h30.":"La fermeture a eu lieu samedi 12 décembre à 21h30."}
-  else if(mine){$("formHint").textContent="Ton prono est bien enregistré. Tu peux le modifier jusqu'au samedi 12 décembre, 21h30 (depuis ce même navigateur)."}
+  else $("formHint").textContent=""
 }
 
 function renderList(){
@@ -504,7 +504,7 @@ function renderGrid(){
   const off=!loaded||locked();
   const sel=Object.fromEntries(K.map((k,i)=>[$("p_"+k).value,i+1]));
   const cnt={};for(const p of pronos)for(const k of K){if(!CM[p[k]])continue;const c=cnt[p[k]]||(cnt[p[k]]={all:0,mf:0});c.all++;if(k==="mf")c.mf++}
-  $("candHint").textContent=locked()?"Les pronos sont fermés. Le nombre sous chaque vignette indique combien de pronostiqueurs l'ont choisie.":"Touche une vignette pour l'ajouter à ton prono : d'abord ta Miss France, puis ta 1ère et ta 2e dauphine. Touche-la à nouveau pour la retirer.";
+  $("candHint").textContent=locked()?"Les pronos sont fermés. Le nombre sous chaque vignette indique combien de pronostiqueurs l'ont choisie.":"";
   $("cgrid").innerHTML=C.map(([id,reg,nm])=>{const u=purl(id),s=sel[id],c=cnt[id];
     return `<div class="cv${s?" sel":""}${off?" off":""}" data-c="${id}" ${off?"":'role="button" tabindex="0"'} aria-label="Miss ${esc(reg)}, ${esc(nm)}${s?", place "+s:""}">
       <div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="ini">${esc(ini(id))}</span>`}${s?`<span class="medal m${s}">${s}</span>`:""}</div>
