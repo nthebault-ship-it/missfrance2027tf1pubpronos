@@ -283,6 +283,8 @@ input[type=file]{padding:10px 12px;min-height:48px}
 .winw .okp{margin-bottom:8px}
 .winw .res{color:var(--mute);font-size:14px;margin:0 0 6px}
 @keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.rscroll{max-height:min(460px,62vh);overflow-y:auto;overscroll-behavior:auto;border:1px solid var(--line);border-radius:14px;padding:0 10px;margin-top:12px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.rscroll .tbl{margin:0}.rscroll thead th{position:sticky;top:0;background:#0f0830;z-index:1}
 .bsub{font-size:clamp(20px,3vw,26px);margin:26px 0 4px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:70;background:#1a1430;color:var(--ink);border:1px solid var(--gold);border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -470,16 +472,16 @@ function renderList(){
   if(!pronos.length){$("listHint").textContent="";body.innerHTML='<p class="empty">Personne n\'a encore pronostiqué. Lance-toi en premier !</p>';return}
   const n=pronos.length;
   const all=results?ranked():pronos.slice().sort((a,b)=>(b.at||0)-(a.at||0));
-  const rows=(n<=5||results)?all:all.slice(0,5);
+  const rows=all;
   $("listTitle").textContent=results?"Le classement":"Le récap des pronos";
-  $("listHint").textContent=results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.`:`${n} participant${n>1?"s":""}. ${n>5&&!expanded?"Voici les 5 derniers à avoir voté.":"Du plus récent au plus ancien."} Les points seront calculés dès la publication des résultats.`;
+  $("listHint").textContent=results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.`:`${n} participant${n>1?"s":""}. Du plus récent au plus ancien. Les points seront calculés dès la publication des résultats.`;
   const cell=(r,k)=>{const m=r.s?r.s.marks[k]:null;const t=`<span class="pk">${av(r[k])}<span>${esc(lab(r[k]))}</span></span>`;
     if(m==="ex")return `${t}<span class="tag ex">+${PTS[k]}</span>`;if(m==="bo")return `${t}<span class="tag bo">+${BONUS}</span>`;
     return m==="no"?`<span class="miss">${t}</span>`:t};
   const build=(rows,more)=>`<table class="tbl stack"><thead><tr>${results?'<th class="num">Rang</th>':""}<th>Participant</th><th>Miss France</th><th>1ère dauphine</th><th>2e dauphine</th>${results?'<th class="num">Points</th>':""}${owner?"<th></th>":""}</tr></thead><tbody>`+
     rows.map(r=>`<tr class="${r.mine?"me":""}">${results?`<td class="num">${r.rank}</td>`:""}<td><span class="pk">${pav(r.id)}<b>${esc(r.name)}</b></span>${r.comment?`<span class="cmt">${esc(r.comment)}</span>`:""}</td><td>${cell(r,"mf")}</td><td>${cell(r,"d1")}</td><td>${cell(r,"d2")}</td>${results?`<td class="num"><span class="pts">${r.s.pts}</span></td>`:""}${owner?`<td>${delBtn(r.id)}</td>`:""}</tr>`).join("")+"</tbody></table>"+(more&&n>5?`<button class="more" data-more>Voir les ${n} pronos</button>`:"");
   const fix=h=>{const d=document.createElement("div");d.innerHTML=h;const t=d.querySelector("table"),hd=[...t.rows[0].cells].map(c=>c.textContent);for(const tr of t.tBodies[0].rows)[...tr.cells].forEach((c,i)=>{c.dataset.l=hd[i]||""});return d.innerHTML};
-  body.innerHTML=fix(build(rows,true));
+  body.innerHTML=`<div class="rscroll" tabindex="0" aria-label="Liste des pronos, défilable">${fix(build(rows,false))}</div>`;
   $("lmTitle").textContent=$("listTitle").textContent;
   $("lmBody").innerHTML=fix(build(all,false));
 }
@@ -560,7 +562,7 @@ function renderGrid(){
     return `<div class="cv${s?" sel":""}${off?" off":""}${!s&&full3?" full":""}" data-c="${id}" ${off?"":'role="button" tabindex="0"'} aria-label="Miss ${esc(reg)}, ${esc(nm)}${s?", place "+s:""}">
       <div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="ini">${esc(ini(id))}</span>`}${s?`<span class="medal m${s}">${s}</span>`:""}</div>
       <div class="cap"><b>Miss ${esc(reg)}</b><span>${esc(nm)}</span>${c?`<em>${c.all} prono${c.all>1?"s":""}${c.mf?` · ${c.mf} en Miss France`:""}</em>`:""}</div>
-    </div>`}).join("")+(SQ?(C.some(([id,reg,nm])=>norm(reg+" "+nm).includes(SQ))?"":'<p class="empty" style="grid-column:1/-1">Aucune candidate ne correspond.</p>'):"")+(SQ?"":`<div class="cv fill off" aria-hidden="true"><div class="ph"></div><div class="cap"><b>À toi de jouer</b><span>31 candidates, 3 places sur le podium</span></div></div>`);
+    </div>`}).join("")+(SQ?(C.some(([id,reg,nm])=>norm(reg+" "+nm).includes(SQ))?"":'<p class="empty" style="grid-column:1/-1">Aucune candidate ne correspond.</p>'):"");
 }
 $("srch").addEventListener("input",e=>{SQ=norm(e.target.value);renderGrid()});
 let tt=null;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2200)}
