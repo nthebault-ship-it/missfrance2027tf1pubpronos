@@ -138,6 +138,7 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 .m1{background:var(--gold)}.m2{background:#d9dff5}.m3{background:#e0a37a}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .slot{position:relative;border:1px dashed var(--line);border-radius:14px;background:#120a33;overflow:hidden;text-align:center}
+.slot.empty{cursor:pointer}.slot.empty .si{color:var(--gold)}
 .slot.on{border:1px solid var(--gold);cursor:pointer}
 .slot .si{aspect-ratio:3/4;width:100%;display:grid;place-items:center;color:var(--mute);font-size:12px;padding:6px;object-fit:cover;object-position:50% 15%}
 .slot .si.ini{font-family:"Bodoni Moda",serif;font-size:30px;color:var(--gold)}
@@ -498,7 +499,7 @@ $("form").addEventListener("input",()=>{dirty=true;renderGrid()});
 const ROLE=["Miss France","1ère dauphine","2e dauphine"];
 function renderSlots(){
   $("slots").innerHTML=K.map((k,i)=>{const id=$("p_"+k).value,c=CM[id];
-    if(!c)return `<div class="slot"><div class="si">Place ${i+1}<br>à choisir</div><div class="sl"><b>${ROLE[i]}</b></div></div>`;
+    if(!c)return `<div class="slot empty" data-go="1" role="button" tabindex="0" aria-label="Choisir la place ${i+1} dans la liste"><div class="si">Place ${i+1}<br>à choisir ↓</div><div class="sl"><b>${ROLE[i]}</b></div></div>`;
     const u=purl(id);
     return `<div class="slot on" data-rm="${k}" role="button" tabindex="0" aria-label="Retirer ${esc(c[2])} de la place ${i+1}">${u?`<img class="si" src="${esc(u)}" alt="">`:`<div class="si ini">${esc(ini(id))}</div>`}<span class="medal m${i+1}">${i+1}</span><span class="x" aria-hidden="true">×</span><div class="sl"><b>Miss ${esc(c[1])}</b><span>${esc(c[2])}</span></div></div>`}).join("");
   $("dk").innerHTML=K.map((k,i)=>{const id=$("p_"+k).value;return `<span><span class="medal m${i+1}" style="margin:0">${i+1}</span>${id?`${av(id)}<em style="font-style:normal">${esc(CM[id][1])}</em>`:`<em style="font-style:normal;color:var(--mute)">—</em>`}</span>`}).join("");
@@ -528,6 +529,9 @@ $("slots").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return
 $("seeAll").addEventListener("click",()=>{expanded=true;renderList();$("list").scrollIntoView({behavior:"smooth"})});
 $("dockgo").addEventListener("click",()=>$("play").scrollIntoView({behavior:"smooth"}));
 try{new IntersectionObserver(en=>{$("dock").classList.toggle("on",en[0].isIntersecting&&loaded&&!locked())},{threshold:.05}).observe($("cands"))}catch(e){}
+function goGrid(){const g=$("cgrid");const y=g.getBoundingClientRect().top+scrollY-90;scrollTo({top:y,behavior:"smooth"})}
+$("slots").addEventListener("click",e=>{if(e.target.closest("[data-go]"))goGrid()});
+$("slots").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-go]")){e.preventDefault();goGrid()}});
 $("cgrid").addEventListener("click",e=>{const c=e.target.closest("[data-c]");if(c)pick(c.dataset.c)});
 $("cgrid").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest("[data-c]");if(c){e.preventDefault();pick(c.dataset.c)}});
 
