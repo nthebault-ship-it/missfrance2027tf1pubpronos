@@ -119,6 +119,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <section class="band" id="list">
   <div class="wrap">
     <h2 id="listTitle">Les pronostiqueurs</h2>
+    <p class="mute small" id="listHint"></p>
     
     <button type="button" class="more" id="winBtn" style="display:none;margin:12px 0 4px">🏆 Voir le gagnant</button>
     <div id="listBody"><p class="empty">Chargement…</p></div>
@@ -186,6 +187,7 @@ select:disabled,input:disabled,textarea:disabled{opacity:.6}
 @media(max-width:420px){.row2{grid-template-columns:1fr}}
 </style>
 <style>
+.nmb{background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted var(--gold);text-underline-offset:4px}.nmb b{color:inherit}
 #playcard .slots{max-width:520px}
 .slot .si{aspect-ratio:1/1}
 .cue{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:18px;min-height:46px;padding:10px 14px;border:1px dashed var(--gold);border-radius:14px;background:#f3a05a14;color:var(--gold);font:600 14px/1.3 inherit;font-family:inherit;box-shadow:none;cursor:pointer}
@@ -377,7 +379,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxftg0VOKpzBNcGQB81da6u
 const C=[["alsace","Alsace","Chiara Blazevic"],["aquitaine","Aquitaine","Solène Videau"],["auvergne","Auvergne","Lina Berthelier"],["bourgogne","Bourgogne","Ilona Perrot"],["bretagne","Bretagne","Margot Ferré-Bernard"],["centre","Centre-Val de Loire","Justine Bourrelier"],["champagne","Champagne-Ardenne","Céline Leduc"],["corse","Corse","Satine Nomary"],["cotedazur","Côte d'Azur","May Haoues"],["franchecomte","Franche-Comté","Emma Ninot"],["guadeloupe","Guadeloupe","Julia Désirée"],["guyane","Guyane","Sandra Justine"],["iledefrance","Île-de-France","Camilla Alash"],["languedoc","Languedoc","Candice Gauch"],["limousin","Limousin","Élise Escuriol"],["lorraine","Lorraine","Léane Froment"],["martinique","Martinique","Maureen Lucea-Merlin"],["mayotte","Mayotte","Emma Saïd Issouf"],["midipyrenees","Midi-Pyrénées","Carla Rachaïl"],["nord","Nord-Pas-de-Calais","Shana Mendes"],["normandie","Normandie","Pauline Gourlez"],["nouvellecaledonie","Nouvelle-Calédonie","Lana Prost"],["paysdelaloire","Pays de la Loire","Maëlle Hamon"],["picardie","Picardie","Marie Villez"],["poitou","Poitou-Charentes","Mandy Goudal"],["provence","Provence","Ophélie Vitalbo"],["reunion","Réunion","Laëtitia Roguet"],["rhonealpes","Rhône-Alpes","Julia Grid-Costantino"],["roussillon","Roussillon","Juliette Gauthier"],["saintmartin","Saint-Martin et Saint-Barthélemy","Naïla Parotte"],["tahiti","Tahiti","Leia Diard"]];
 const CM=Object.fromEntries(C.map(c=>[c[0],c]));
 const REVEAL=Date.UTC(2026,11,12,23,30); // dimanche 13/12/2026, 00h30 heure de Paris : annonce du gagnant
-const LOCK=Date.UTC(2026,11,12,20,30); // samedi 12/12/2026, 21h30 heure de Paris
+const LOCK=Date.UTC(2026,11,12,20,0); // samedi 12/12/2026, 21h00 heure de Paris
 const PTS={mf:10,d1:6,d2:4},BONUS=2,K=["mf","d1","d2"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -419,6 +421,7 @@ function mock(p){
   }
   s.profiles=s.profiles||[];
   const pidOf=(tok,name)=>{const o=s.pronos.find(x=>x.token&&x.token===tok);return o?o.id:"p-"+norm(name)};
+  if(p.action==="claim"){if(locked)return{ok:false,error:"Les pronos sont fermés."};const t=s.pronos.find(x=>x.id===p.id);if(!t)return{ok:false,error:"Prono introuvable."};const o=s.pronos.find(x=>x.token&&x.token===TOKEN&&x!==t);if(o)return{ok:false,error:"Cet appareil a déjà un prono ("+o.name+")."};t.token=TOKEN;return out({ok:true})}
   if(p.action==="photo"){
     const first=String(p.first||"").trim();if(!first)return{ok:false,error:"Renseigne ton prénom."};
     if(!/^data:image\/jpeg;base64,/.test(String(p.img||""))||p.img.length>130000)return{ok:false,error:"Photo non valide ou trop lourde."};
@@ -506,15 +509,15 @@ function renderForm(){
   for(const el of $("form").querySelectorAll("input,select,textarea,button"))if(el.id!=="srch"&&el.id!=="cue")el.disabled=off;
   if(mine&&!dirty){$("fn").value=mine.name||"";for(const k of K)$("p_"+k).value=mine[k]||"";$("p_cm").value=mine.comment||""}
   $("save").textContent=mine?"Mettre à jour mon prono":"Enregistrer mon prono";
-  if(locked()){$("formTitle").textContent=mine?"Ton prono est verrouillé":"Les pronos sont fermés";$("formHint").textContent=mine?"Bonne chance ! Ton choix est figé depuis samedi 21h30.":"La fermeture a eu lieu samedi 12 décembre à 21h30."}
+  if(locked()){$("formTitle").textContent=mine?"Ton prono est verrouillé":"Les pronos sont fermés";$("formHint").textContent=mine?"Bonne chance ! Ton choix est figé depuis samedi 21h.":"La fermeture a eu lieu samedi 12 décembre à 21h."}
   else $("formHint").textContent=""
 }
 
 function fitScroll(){
   const box=document.querySelector("#listBody .rscroll");if(!box)return;
-  box.style.maxHeight="";const rs=box.querySelectorAll("tbody tr");if(rs.length<=4)return;
+  const st=box.scrollTop;box.style.maxHeight="";const rs=box.querySelectorAll("tbody tr");if(rs.length<=4)return;
   const t=box.getBoundingClientRect().top,r4=rs[3].getBoundingClientRect().bottom,r5=rs[4].getBoundingClientRect().height;
-  box.style.maxHeight=Math.round(Math.min(r4-t+Math.min(28,r5*.35)+2,innerHeight*.78))+"px";
+  box.style.maxHeight=Math.round(Math.min(r4-t+Math.min(28,r5*.35)+2,innerHeight*.78))+"px";box.scrollTop=st;
 }
 addEventListener("resize",()=>fitScroll());
 function renderList(){
@@ -525,21 +528,22 @@ function renderList(){
   const all=results?ranked():pronos.slice().sort((a,b)=>(b.at||0)-(a.at||0));
   const rows=all;
   $("listTitle").textContent=results?"Le classement":"Le récap des pronos";
-  void results?`${n} participant${n>1?"s":""}. Places exactes en or, bonus top 3 en bleu.`:`${n} participant${n>1?"s":""}. Du plus récent au plus ancien. Les points seront calculés dès la publication des résultats.`;
+  $("listHint").textContent=results||locked()?"":"Touche un prénom pour modifier ton vote.";
   const cell=(r,k)=>{const m=r.s?r.s.marks[k]:null;const t=`<span class="pk">${av(r[k])}<span>${esc(lab(r[k]))}</span></span>`;
     if(m==="ex")return `${t}<span class="tag ex">+${PTS[k]}</span>`;if(m==="bo")return `${t}<span class="tag bo">+${BONUS}</span>`;
     return m==="no"?`<span class="miss">${t}</span>`:t};
   const build=(rows,more)=>`<table class="tbl stack"><thead><tr>${results?'<th class="num">Rang</th>':""}<th>Participant</th><th>Miss France</th><th>1ère dauphine</th><th>2e dauphine</th>${results?'<th class="num">Points</th>':""}${owner?"<th></th>":""}</tr></thead><tbody>`+
-    rows.map(r=>`<tr class="${r.mine?"me":""}">${results?`<td class="num">${r.rank}</td>`:""}<td><span class="pk">${pav(r.id)}<b>${esc(r.name)}</b></span>${r.comment?`<span class="cmt">${esc(r.comment)}</span>`:""}</td><td>${cell(r,"mf")}</td><td>${cell(r,"d1")}</td><td>${cell(r,"d2")}</td>${results?`<td class="num"><span class="pts">${r.s.pts}</span></td>`:""}${owner?`<td>${delBtn(r.id)}</td>`:""}</tr>`).join("")+"</tbody></table>"+(more&&n>5?`<button class="more" data-more>Voir les ${n} pronos</button>`:"");
+    rows.map(r=>`<tr class="${r.mine?"me":""}">${results?`<td class="num">${r.rank}</td>`:""}<td><span class="pk">${pav(r.id)}${(!results&&!locked()&&!r.mine)?`<button type="button" class="nmb" data-claim="${esc(r.id)}" data-n="${esc(r.name)}" title="Modifier ce prono"><b>${esc(r.name)}</b></button>`:`<b>${esc(r.name)}</b>`}</span>${r.comment?`<span class="cmt">${esc(r.comment)}</span>`:""}</td><td>${cell(r,"mf")}</td><td>${cell(r,"d1")}</td><td>${cell(r,"d2")}</td>${results?`<td class="num"><span class="pts">${r.s.pts}</span></td>`:""}${owner?`<td>${delBtn(r.id)}</td>`:""}</tr>`).join("")+"</tbody></table>"+(more&&n>5?`<button class="more" data-more>Voir les ${n} pronos</button>`:"");
   const fix=h=>{const d=document.createElement("div");d.innerHTML=h;const t=d.querySelector("table"),hd=[...t.rows[0].cells].map(c=>c.textContent);for(const tr of t.tBodies[0].rows)[...tr.cells].forEach((c,i)=>{c.dataset.l=hd[i]||""});return d.innerHTML};
-  body.innerHTML=`<div class="rscroll" tabindex="0" aria-label="Liste des pronos, défilable">${fix(build(rows,false))}</div>`;requestAnimationFrame(fitScroll);
+  const oldBox=body.querySelector(".rscroll"),sc=oldBox?oldBox.scrollTop:0,sm=$("lmBody").scrollTop;
+  body.innerHTML=`<div class="rscroll" tabindex="0" aria-label="Liste des pronos, défilable">${fix(build(rows,false))}</div>`;{const nb=body.querySelector(".rscroll");fitScroll();if(nb)nb.scrollTop=sc}requestAnimationFrame(fitScroll);
   $("lmTitle").textContent=$("listTitle").textContent;
-  $("lmBody").innerHTML=fix(build(all,false));
+  $("lmBody").innerHTML=fix(build(all,false));$("lmBody").scrollTop=sm;
 }
 const pav=id=>PC[id]?`<img class="av" src="${PC[id].url}" alt="">`:"";
 function openLm(){$("lm").classList.add("on");document.body.style.overflow="hidden";$("lmBody").scrollTop=0}
 function closeLm(){$("lm").classList.remove("on");document.body.style.overflow=""}
-$("listBody").addEventListener("click",e=>{if(e.target.closest("[data-more]"))openLm()});
+$("listBody").addEventListener("click",e=>{if(e.target.closest("[data-more]"))openLm();onClaim(e)});$("lmBody").addEventListener("click",e=>onClaim(e));
 $("lm").addEventListener("click",e=>{if(e.target===$("lm")||e.target.closest("[data-x]"))closeLm()});
 const delBtn=id=>`<button class="del${armed===id?" arm":""}" data-del="${esc(id)}">${armed===id?"Confirmer ?":"Retirer"}</button>`;
 
@@ -561,6 +565,18 @@ function renderAdmin(){
   if(results&&!$("admin").dataset.init){for(const k of K)$("r_"+k).value=results[k]||"";$("admin").dataset.init=1}
   $("unpub").style.display=results?"inline-block":"none";
 }
+async function claimPick(id,name){
+  if(busy||locked())return;
+  if(!confirm(`Modifier le prono de ${name} ?`))return;
+  busy=true;
+  try{const r=await call({action:"claim",id});
+    if(!r||!r.ok){toast((r&&r.error)||"Impossible de charger ce prono.");busy=false;return}
+  }catch(e){toast("Connexion impossible, réessaie.");busy=false;return}
+  busy=false;dirty=false;lastSig="";await refresh();
+  closeLm();$("play").scrollIntoView({behavior:"smooth",block:"start"});
+  toast(`Prono de ${name} chargé : change tes miss puis valide`);
+}
+const onClaim=e=>{const b=e.target.closest("[data-claim]");if(b)claimPick(b.dataset.claim,b.dataset.n)};
 function renderStatus(){
   const s=$("status");$("seeN").textContent=loaded&&pronos.length?String(pronos.length):"";$("seeAll").firstChild.textContent=results?"Voir le classement complet ":"Voir les pronos de chacun ";
   if(!loaded){s.textContent="Connexion au tableau des pronos…";return}
@@ -568,7 +584,7 @@ function renderStatus(){
   s.textContent=results?"Résultats publiés : découvre le classement !":`${n} prono${n>1?"s":""} enregistré${n>1?"s":""}`;
 }
 
-let FAVO=new Set();
+let FAVO=new Set(),lastSig="";
 function renderFav(){
   const sec=$("fav");if(!loaded||!pronos.length){sec.style.display="none";return}
   sec.style.display="";
@@ -586,6 +602,9 @@ async function refresh(){
   try{
     const r=await call({action:"state"});
     if(!r||!r.ok)throw new Error("state");
+    const sig=JSON.stringify([r.pronos,r.results,!!r.admin,locked()]);
+    if(loaded&&sig===lastSig)return;
+    lastSig=sig;
     pronos=r.pronos||[];profiles=r.profiles||[];results=r.results||null;owner=!!r.admin;loaded=true;
     if(armed&&!pronos.some(p=>p.id===armed))armed=null;
     render();
