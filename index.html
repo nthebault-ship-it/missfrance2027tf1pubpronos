@@ -342,6 +342,13 @@ input[type=file]{padding:10px 12px;min-height:48px}
 .okp img,.okp .ini{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 15%;border-radius:12px;border:1px solid var(--gold);display:grid;place-items:center;background:#160c3d;color:var(--gold);font-family:"Bodoni Moda",serif;font-size:28px}
 .okp figcaption{margin-top:6px}.okp figcaption span{display:block;color:var(--mute)}
 .okb{display:flex;flex-direction:column;gap:10px}.okb button{width:100%;min-height:52px}
+.pkb{background:none;border:0;box-shadow:none;padding:0;min-height:0;color:inherit;font:inherit;text-align:left;cursor:zoom-in}.pkb:hover>span,.pkb:focus-visible>span{text-decoration:underline dotted var(--gold);text-underline-offset:3px}
+#zm{z-index:80;align-items:center;background:#05021ae6}
+#zm .zc{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:min(560px,94vw)}
+#zm .zc img{display:block;max-width:100%;max-height:78vh;max-height:78dvh;width:auto;height:auto;border-radius:18px;border:1px solid var(--line);box-shadow:0 20px 70px #000b}
+#zm .zc .zi{width:min(300px,70vw);aspect-ratio:3/4;border-radius:18px;border:1px solid var(--line);background:#1b1250;display:grid;place-items:center;font:600 64px "Bodoni Moda",serif;color:var(--gold)}
+#zm .zcap{text-align:center;line-height:1.35}#zm .zcap b{display:block;font-size:18px}#zm .zcap small{color:var(--mute);font-size:14px}
+#zm .zx{position:absolute;top:-14px;right:-8px;width:44px;height:44px;border-radius:50%;background:#0f0830;border:1px solid var(--gold);color:var(--gold);font-size:26px;line-height:1;padding:0;min-height:0;display:grid;place-items:center;cursor:pointer}
 .lm{position:fixed;inset:0;z-index:60;background:#05021acc;display:none;align-items:flex-end;justify-content:center}
 .lm.on{display:flex}
 .lmc{background:#0f0830;border:1px solid var(--line);border-radius:20px 20px 0 0;width:min(960px,100%);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;box-shadow:0 -10px 60px #000a}
@@ -358,6 +365,7 @@ input[type=file]{padding:10px 12px;min-height:48px}
 @media(max-width:560px){.pfcard{grid-template-columns:1fr}.pfcard .prev{max-width:150px}.pgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}}
 </style>
 <div class="lm" id="lm" role="dialog" aria-modal="true" aria-label="Pronos de chacun"><div class="lmc"><div class="lmh"><h2 id="lmTitle">Le récap des pronos</h2><button type="button" class="lmx" data-x aria-label="Fermer">×</button></div><div class="lmb" id="lmBody"></div></div></div>
+<div class="lm" id="zm" role="dialog" aria-modal="true" aria-label="Photo de la candidate"><div class="zc"><button type="button" class="zx" data-xz aria-label="Fermer">×</button><div id="zimg"></div><div class="zcap" id="zcap"></div></div></div>
 <div class="lm" id="ok" role="dialog" aria-modal="true" aria-label="Prono enregistré"><div class="lmc"><div class="lmh"><h2>Prono enregistré !</h2><button type="button" class="lmx" data-xok aria-label="Fermer">×</button></div><div class="lmb"><div class="okp" id="okp"></div><div class="okb"><button type="button" id="okSee">Voir les pronos de chacun</button><button type="button" class="more" style="margin:0;justify-content:center" data-xok>Fermer</button></div></div></div></div>
 <div class="lm" id="win" role="dialog" aria-modal="true" aria-label="Le gagnant du prono"><div class="lmc"><div class="lmh"><h2>Le gagnant du prono</h2><button type="button" class="lmx" data-xwin aria-label="Fermer">×</button></div><div class="lmb" id="winBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -529,7 +537,7 @@ function renderList(){
   const rows=all;
   $("listTitle").textContent=results?"Le classement":"Le récap des pronos";
   $("listHint").textContent=results||locked()?"":"Touche un prénom pour modifier ton vote.";
-  const cell=(r,k)=>{const m=r.s?r.s.marks[k]:null;const t=`<span class="pk">${av(r[k])}<span>${esc(lab(r[k]))}</span></span>`;
+  const cell=(r,k)=>{const m=r.s?r.s.marks[k]:null;const t=`<button type="button" class="pk pkb" data-zoom="${esc(r[k])}" aria-label="Voir la photo de ${esc(lab(r[k]))}">${av(r[k])}<span>${esc(lab(r[k]))}</span></button>`;
     if(m==="ex")return `${t}<span class="tag ex">+${PTS[k]}</span>`;if(m==="bo")return `${t}<span class="tag bo">+${BONUS}</span>`;
     return m==="no"?`<span class="miss">${t}</span>`:t};
   const build=(rows,more)=>`<table class="tbl stack"><thead><tr>${results?'<th class="num">Rang</th>':""}<th>Participant</th><th>Miss France</th><th>1ère dauphine</th><th>2e dauphine</th>${results?'<th class="num">Points</th>':""}${owner?"<th></th>":""}</tr></thead><tbody>`+
@@ -684,7 +692,17 @@ $("form").addEventListener("submit",async e=>{
   ls.set("mfp-fn",first);await act({action:"save",first,...v,comment:$("p_cm").value.trim()},"msg","Prono enregistré !",()=>{dirty=false;showOk(v)});
   $("save").disabled=locked();
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLm();closeOk();closeWin()}});
+function openZoom(id){
+  if(!CM[id])return;const u=purl(id);
+  $("zimg").innerHTML=u?`<img src="${esc(u)}" alt="${esc(full(id))}">`:`<div class="zi">${esc(ini(id))}</div>`;
+  const n=pronos.filter(p=>K.some(k=>p[k]===id)).length,m=pronos.filter(p=>p.mf===id).length;
+  $("zcap").innerHTML=`<b>${esc(lab(id))}</b><small>${esc(CM[id][2])}${n?` · choisie dans ${n} prono${n>1?"s":""}${m?`, ${m} en Miss France`:""}`:""}</small>`;
+  $("zm").classList.add("on");document.body.style.overflow="hidden";
+}
+function closeZoom(){$("zm").classList.remove("on");if(!$("lm").classList.contains("on"))document.body.style.overflow=""}
+$("zm").addEventListener("click",e=>{if(e.target===$("zm")||e.target.closest("[data-xz]"))closeZoom()});
+document.addEventListener("click",e=>{const z=e.target.closest("[data-zoom]");if(z)openZoom(z.dataset.zoom)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("zm").classList.contains("on")){closeZoom();return}closeLm();closeOk();closeWin()}});
 $("pub").addEventListener("click",()=>{
   const v=Object.fromEntries(K.map(k=>[k,$("r_"+k).value]));
   if(K.some(k=>!v[k])){setMsg("amsg","Choisis les trois candidates.","err");return}
